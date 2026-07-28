@@ -1,10 +1,14 @@
 from flask import Flask, make_response, request
 from flask_migrate import Migrate
+import os
 
 from models import *
+from schemas import *
 
 app = Flask(__name__)
-app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///app.db'
+BASE_DIR = os.path.abspath(os.path.dirname(__file__))
+
+app.config["SQLALCHEMY_DATABASE_URI"] = f"sqlite:///{os.path.join(BASE_DIR, 'instance', 'app.db')}"
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 
 migrate = Migrate(app, db)
@@ -14,41 +18,105 @@ db.init_app(app)
 
 @app.get("/workouts")
 def get_workouts():
-    return make_response({"message": "GET all workouts endpoints"}, 200)
+    workouts = Workout.query.all()
+    return make_response(workouts_schema.dump(workouts), 200)
 
 @app.get("/workouts/<int:id>")
 def get_workout(id):
-    return make_response({"message": f"GET workout {id} endpoint"}, 200)
+    workout = Workout.query.get(id)
+
+    if workout is None:
+        return make_response({"error": "workout not found"}, 404)
+    
+    return make_response(workout_schema.dump(workout), 200)
 
 @app.post("/workouts")
 def create_workout():
-    return make_response({"message": "POST workout endpoints"}, 201)
+    data = request.get_json()
+    new_workout = workout_schema.load(data)
+    db.session.add(new_workout)
+    db.session.commit()
+
+    return make_response(workout_schema.dump(new_workout), 201)
+
 
 @app.delete("/workouts/<int:id>")
 def delete_workout(id):
-    return make_response({"message": f"DELETE workout {id} endpoint"}, 200)
+    workout = Workout.query.get(id)
 
+    if workout is None:
+        return make_response({"error": "Workout not found"}, 404)
+    db.session.delete(workout)
+    db.session.commit()
 
+    return make_response({"message": "Workout deleted successfully"}, 200)
+        
 
 @app.get("/exercises")
 def get_exercises():
-    return make_response({"message": "GET all exercises endpoints"}, 200)
+    exercises = Exercise.query.all()
+    return make_response(exercises_schema.dump(exercises), 200)
+
 
 @app.get("/exercises/<int:id>")
 def get_exercise(id):
-    return make_response({"message":f"GET exercise {id} endpoint"}, 200)
+    exercise = Exercise.query.get(id)
+
+    if exercise is None:
+        return make_response({"error": "Exercise not found"}, 404)
+    return make_response(exercise_schema.dump(exercise), 200)
+
 
 @app.post("/exercises")
 def create_exercise():
-    return make_response({"message":"POST exercise endpoints"}, 201)
+    data = request.get_json()
+    new_exercise = exercise_schema.load(data)
 
+    db.session.add(new_exercise)
+    db.session.commit()
+
+    return make_response(exercise_schema.dump(new_exercise), 201)
+
+    
 @app.delete("/exercises/<int:id>")
 def delete_exercise(id):
-    return make_response({"message": f"DELETE exercise {id} endpoint"}, 200)
+   exercise = Exercise.query.get(id)
+
+   if exercise is None:
+       return make_response({"error": "Exercise not found"}, 404)
+   db.session.delete(exercise)
+   db.session.commit()
+
+   return make_response({"message": "Exercise deleted successfully!"}, 200)
+
 
 @app.post("/workouts/<int:workout_id>/exercises/<int:exercise_id>/workout_exercises")
 def add_exercise_to_workout(workout_id, exercise_id):
-    return make_response({"message":f"Add exercise {exercise_id} to workout {workout_id}"}, 201)
+    workout = Workout.query.get(workout_id)
+    exercise = Exercise.query.get(exercise_id)
+
+    if workout is None:
+        return make_response({"error": "Workout not found"}, 404)
+
+    if exercise is None:
+        return make_response({"error": "Exercise not found"}, 404)
+
+    data = request.get_json()
+
+    workout_exercise = WorkoutExercise(
+        workout=workout,
+        exercise=exercise,
+        sets=data.get("sets"),
+        reps=data.get("reps"),
+        duration_seconds=data.get("duration_seconds")
+    )
+
+    db.session.add(workout_exercise)
+    db.session.commit()
+
+    return make_response(workout_exercise_schema.dump(workout_exercise), 201)
+        
+    
 
 
 
