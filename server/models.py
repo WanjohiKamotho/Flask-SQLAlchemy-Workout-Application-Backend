@@ -12,8 +12,9 @@ class Exercise(db.Model):
     category = db.Column(db.String, nullable=False)
     equipment_needed = db.Column(db.Boolean, nullable=False)
 
-    workout_exercises = db.relationship("WorkoutExercise", back_populates="exercise")
-    workouts = db.relationship("Workout", secondary="workout_exercises", back_populates="exercises")
+    workout_exercises = db.relationship("WorkoutExercise", back_populates="exercise", cascade="all, delete-orphan")
+
+    
 
     @validates("name")
     def validate_name(self, key, value):
@@ -37,8 +38,9 @@ class Workout(db.Model):
     duration_minutes = db.Column(db.Integer, nullable=False)
     notes = db.Column(db.Text)
 
-    workout_exercises = db.relationship("WorkoutExercise", back_populates="workout")
-    exercises = db.relationship("Exercise", secondary="workout_exercises", back_populates="workouts")
+    workout_exercises = db.relationship("WorkoutExercise", back_populates="workout", cascade="all, delete-orphan")
+
+ 
 
     @validates("duration_minutes")
     def validate_duration(self, key, value):
