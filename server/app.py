@@ -43,7 +43,7 @@ def create_workout():
 @app.delete("/workouts/<int:id>")
 def delete_workout(id):
     workout = Workout.query.get(id)
-
+    
     if workout is None:
         return make_response({"error": "Workout not found"}, 404)
     db.session.delete(workout)
